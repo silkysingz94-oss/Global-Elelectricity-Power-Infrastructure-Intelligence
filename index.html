@@ -1,0 +1,1119 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SILKYSINGZ GEOAI | Global Electricity Intelligence</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
+
+<style>
+:root{
+ --bg:#080d19;--panel:#10192b;--panel2:#17243a;--border:#293b57;
+ --text:#edf4ff;--muted:#91a4c1;--pink:#f05acb;--purple:#a28aff;
+ --cyan:#23c9f3;--green:#38dca0;--orange:#ffb34b;--red:#ff647d;
+ --yellow:#f4d65e;--blue:#619aff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);
+ color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif}
+header{height:74px;display:flex;align-items:center;justify-content:space-between;
+ padding:10px 18px;background:#090f1d;border-bottom:1px solid var(--border)}
+.brand{font-size:17px;font-weight:900;letter-spacing:.5px}
+.brand span{color:var(--pink)}
+.subtitle{font-size:10px;color:var(--muted);margin-top:5px}
+.headright{display:flex;gap:8px;align-items:center}
+.status{font-size:10px;padding:7px 10px;border:1px solid #40506d;border-radius:20px;color:#d5e3fb}
+button,select,input{font:inherit}
+button{background:#243450;border:1px solid #405575;color:white;padding:9px 11px;
+ border-radius:6px;cursor:pointer;font-size:10px}
+button:hover{border-color:var(--pink)}
+button.primary{background:#813d7e;border-color:#c65bb0}
+button:disabled{opacity:.45;cursor:wait}
+.layout{height:calc(100% - 74px);padding:9px;display:grid;
+ grid-template-columns:minmax(250px,1fr) minmax(390px,1fr) minmax(270px,1fr);gap:9px}
+.panel{min-width:0;min-height:0;background:var(--panel);
+ border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.side{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#3b506e transparent}
+.center{display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ptitle{padding:13px;border-bottom:1px solid var(--border);font-size:10px;
+ font-weight:900;letter-spacing:1px;color:#c9d7ee}
+.section{padding:12px;border-bottom:1px solid var(--border)}
+.section h3,.chartbox h3{margin:0 0 10px;color:#aebfdb;font-size:10px;
+ letter-spacing:1px;text-transform:uppercase}
+label{display:block;font-size:10px;color:var(--muted);margin:8px 0 5px}
+input[type=text],input[type=number],input[type=url],select{
+ width:100%;padding:9px;background:#0a1324;color:white;border:1px solid #334865;
+ border-radius:6px;font-size:10px}
+input[type=file]{width:100%;font-size:10px;color:#b8c7df}
+.check{display:flex;align-items:center;gap:7px;color:#d4e0f2;font-size:10px;margin:9px 0}
+input[type=checkbox]{accent-color:var(--pink)}
+.btnrow{display:flex;gap:7px;margin-top:9px}
+.btnrow button{flex:1}
+.small{font-size:10px;color:var(--muted);line-height:1.6}
+#maphead{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;
+ padding:0 12px;border-bottom:1px solid var(--border);font-size:10px;font-weight:900}
+.tag{padding:5px 8px;background:#202d47;border-radius:5px;color:#c8d8ee;font-size:9px}
+#mapwrap{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+#map{position:absolute;inset:0;background:#0a1222}
+.leaflet-container{background:#0a1222}
+.leaflet-control-attribution{background:#08101ddd!important;color:#9aabc4!important}
+.leaflet-control-attribution a{color:#b8c8e6!important}
+.mapnote{position:absolute;z-index:500;bottom:12px;left:12px;max-width:85%;
+ background:#08101eed;border:1px solid #344866;border-radius:6px;padding:8px 10px;
+ font-size:9px;color:#bdcbe1;pointer-events:none}
+.legend{display:flex;gap:10px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--border)}
+.leg{display:flex;gap:5px;align-items:center;font-size:9px;color:#c7d4e9}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.linekey{width:19px;height:3px;display:inline-block}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+.kpi{background:var(--panel2);border:1px solid #2c405d;border-radius:7px;padding:10px;min-width:0}
+.kpi .v{font-size:19px;font-weight:900;overflow-wrap:anywhere}
+.kpi .k{font-size:9px;color:var(--muted);margin-top:5px}
+.pink .v{color:var(--pink)}.cyan .v{color:var(--cyan)}.green .v{color:var(--green)}
+.orange .v{color:var(--orange)}.yellow .v{color:var(--yellow)}.purple .v{color:var(--purple)}
+.chartbox{padding:11px;border-bottom:1px solid var(--border)}
+.chartbox canvas{height:175px!important;width:100%!important}
+.chartbox.tall canvas{height:215px!important}
+.tablewrap{max-height:260px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:9px}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #293b57}
+th{position:sticky;top:0;background:#17243a;color:#b8c9e2}
+td{color:#d6e2f4}
+.log{font-size:10px;line-height:1.6;color:#c0cee3;white-space:pre-wrap;max-height:180px;overflow:auto}
+.source{padding:8px;background:#0b1425;border:1px solid #30435f;border-radius:6px;
+ margin-top:8px;font-size:9px;color:#c1d0e5}
+.badge{display:inline-block;background:#273754;padding:4px 7px;border-radius:4px;font-size:9px;color:#d8e5f8}
+@media(max-width:900px){
+ html,body{height:auto;min-height:100%;overflow:auto}
+ header{height:auto;min-height:74px;gap:8px;align-items:flex-start}
+ .layout{height:auto;display:flex;flex-direction:column}
+ .side{overflow:visible}
+ .center{height:65vh;min-height:470px;flex:none}
+}
+</style>
+</head>
+
+<body>
+<header>
+ <div>
+  <div class="brand">SILKYSINGZ <span>GEOAI</span> | GLOBAL ELECTRICITY INTELLIGENCE</div>
+  <div class="subtitle">WORLD POWER SYSTEMS • ENERGY TRANSITION • POPULATION • ACCESS • INFRASTRUCTURE</div>
+ </div>
+ <div class="headright">
+  <span class="status" id="status">Initialising</span>
+  <button class="primary" id="refresh">↻ Refresh data</button>
+ </div>
+</header>
+
+<main class="layout">
+
+<!-- LEFT: CONTROLS -->
+<aside class="panel side">
+ <div class="ptitle">01 / GLOBAL DATA CONTROLS</div>
+
+ <div class="section">
+  <h3>Country and year</h3>
+  <label>Country / region</label>
+  <select id="country"><option value="World">World</option></select>
+  <label>Reporting year</label>
+  <select id="year"><option value="latest">Latest available</option></select>
+  <div class="btnrow">
+   <button id="worldBtn">World view</button>
+   <button id="countryBtn">Zoom to country</button>
+  </div>
+  <div class="source" id="countryInfo">Waiting for global data...</div>
+ </div>
+
+ <div class="section">
+  <h3>Map display</h3>
+  <label>Basemap</label>
+  <select id="basemap">
+   <option value="dark">Dark</option>
+   <option value="sat">Satellite</option>
+   <option value="street">Street</option>
+   <option value="terrain">Terrain</option>
+  </select>
+  <label>Country thematic layer</label>
+  <select id="choropleth">
+   <option value="none">Country boundaries only</option>
+   <option value="access">Electricity access (%)</option>
+   <option value="consumption">Electricity consumption per capita</option>
+   <option value="renewable">Renewable generation share</option>
+   <option value="generation">Electricity generation</option>
+   <option value="population">Population</option>
+  </select>
+  <label class="check"><input type="checkbox" id="countryBorders" checked> Show country boundaries</label>
+  <label class="check"><input type="checkbox" id="showInfrastructure" checked> Show power infrastructure</label>
+  <label class="check"><input type="checkbox" id="autoInfrastructure" checked> Load infrastructure for visible map area</label>
+  <label class="check"><input type="checkbox" id="showLabels"> Show feature labels</label>
+ </div>
+
+ <div class="section">
+  <h3>Infrastructure categories</h3>
+  <label class="check"><input type="checkbox" id="plants" checked> Power plants / generators</label>
+  <label class="check"><input type="checkbox" id="substations" checked> Substations / transformers</label>
+  <label class="check"><input type="checkbox" id="lines" checked> Transmission / distribution lines</label>
+  <label class="check"><input type="checkbox" id="towers" checked> Towers / poles</label>
+  <label>Minimum zoom for infrastructure</label>
+  <select id="minZoom">
+   <option value="4">Zoom 4 — continents</option>
+   <option value="5" selected>Zoom 5 — countries</option>
+   <option value="6">Zoom 6 — regional</option>
+   <option value="7">Zoom 7 — local</option>
+  </select>
+  <p class="small">Infrastructure requests are restricted to the visible map extent. Large global queries are intentionally avoided.</p>
+  <button id="loadInfrastructure" style="width:100%">Load visible infrastructure</button>
+ </div>
+
+ <div class="section">
+  <h3>Global population and households</h3>
+  <p class="small">Population is sourced from the global energy dataset. Upload a household JSON file or provide a public URL for household totals.</p>
+  <label>Households JSON URL</label>
+  <input id="hhURL" type="url" placeholder="https://.../households.json">
+  <label>Upload household JSON</label>
+  <input id="hhFile" type="file" accept=".json">
+  <button id="loadHH" style="width:100%;margin-top:8px">Load household data</button>
+  <div class="source" id="hhStatus">Household data not loaded</div>
+ </div>
+
+ <div class="section">
+  <h3>Energy dataset source</h3>
+  <div class="source">
+   <b>Our World in Data — Energy dataset</b><br>
+   Global country-year energy, electricity generation, consumption, population and energy mix.
+   <br><br>
+   <a style="color:#78d8ff" target="_blank" href="https://catalog.ourworldindata.org/energy/owid_energy/owid_energy.csv">Open global energy CSV</a>
+  </div>
+  <div class="source">
+   <b>Electricity access dataset</b><br>
+   World Bank data compiled by Our World in Data.
+   <br><br>
+   <a style="color:#78d8ff" target="_blank" href="https://ourworldindata.org/grapher/share-of-the-population-with-access-to-electricity.csv?csvType=full">Open access CSV</a>
+  </div>
+  <div class="source">
+   <b>Infrastructure</b><br>
+   OpenStreetMap / Overpass API. Mapped features are not a verified national utility asset register.
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Export</h3>
+  <div class="btnrow">
+   <button id="exportEnergy">Energy CSV</button>
+   <button id="exportInfra">Infrastructure GeoJSON</button>
+  </div>
+  <div class="btnrow">
+   <button id="exportCountry">Country summary CSV</button>
+   <button id="exportHH">Households CSV</button>
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Processing log</h3>
+  <div class="log" id="log">Starting application...</div>
+ </div>
+</aside>
+
+<!-- CENTRAL MAP -->
+<section class="panel center">
+ <div id="maphead">
+  <span>02 / WORLD ELECTRICITY MAP</span>
+  <span class="tag" id="mapCount">0 mapped features</span>
+ </div>
+ <div id="mapwrap">
+  <div id="map"></div>
+  <div class="mapnote" id="mapNote">Global country boundaries and thematic indicators. Zoom in to load OpenStreetMap power infrastructure.</div>
+ </div>
+ <div class="legend">
+  <span class="leg"><i class="dot" style="background:#ffb34b"></i> Plants</span>
+  <span class="leg"><i class="dot" style="background:#23c9f3"></i> Substations</span>
+  <span class="leg"><i class="linekey" style="background:#f05acb"></i> High voltage</span>
+  <span class="leg"><i class="linekey" style="background:#a28aff"></i> Medium voltage</span>
+  <span class="leg"><i class="linekey" style="background:#23c9f3"></i> Low voltage</span>
+ </div>
+</section>
+
+<!-- RIGHT: ANALYTICS -->
+<aside class="panel side">
+ <div class="ptitle">03 / GLOBAL ENERGY ANALYTICS</div>
+
+ <div class="kpis">
+  <div class="kpi pink"><div class="v" id="popKPI">—</div><div class="k">Population</div></div>
+  <div class="kpi cyan"><div class="v" id="accessKPI">—</div><div class="k">Electricity access (%)</div></div>
+  <div class="kpi green"><div class="v" id="generationKPI">—</div><div class="k">Electricity generation (TWh)</div></div>
+  <div class="kpi orange"><div class="v" id="consumptionKPI">—</div><div class="k">Electricity consumption (TWh)</div></div>
+  <div class="kpi purple"><div class="v" id="percapitaKPI">—</div><div class="k">Consumption per capita (kWh)</div></div>
+  <div class="kpi yellow"><div class="v" id="renewableKPI">—</div><div class="k">Renewable share (%)</div></div>
+  <div class="kpi"><div class="v" id="fossilKPI">—</div><div class="k">Fossil generation share (%)</div></div>
+  <div class="kpi"><div class="v" id="hhKPI">—</div><div class="k">Households (uploaded JSON)</div></div>
+ </div>
+
+ <div class="chartbox tall">
+  <h3>Electricity generation mix</h3>
+  <canvas id="mixChart"></canvas>
+ </div>
+ <div class="chartbox tall">
+  <h3>Electricity generation by source</h3>
+  <canvas id="sourceChart"></canvas>
+ </div>
+ <div class="chartbox">
+  <h3>Electricity generation and consumption trend</h3>
+  <canvas id="trendChart"></canvas>
+ </div>
+ <div class="chartbox">
+  <h3>Population trend</h3>
+  <canvas id="populationChart"></canvas>
+ </div>
+ <div class="chartbox">
+  <h3>Electricity access trend</h3>
+  <canvas id="accessChart"></canvas>
+ </div>
+ <div class="chartbox">
+  <h3>Renewable versus fossil share</h3>
+  <canvas id="transitionChart"></canvas>
+ </div>
+ <div class="chartbox tall">
+  <h3>Top countries — electricity generation</h3>
+  <canvas id="rankingChart"></canvas>
+ </div>
+ <div class="chartbox">
+  <h3>Country comparison</h3>
+  <label>Compare indicator</label>
+  <select id="compareMetric">
+   <option value="access">Electricity access (%)</option>
+   <option value="consumption">Consumption per capita</option>
+   <option value="renewable">Renewable share (%)</option>
+   <option value="generation">Electricity generation</option>
+   <option value="population">Population</option>
+  </select>
+  <canvas id="compareChart"></canvas>
+ </div>
+
+ <div class="section">
+  <h3>Country indicators</h3>
+  <div class="tablewrap">
+   <table>
+    <thead><tr><th>Indicator</th><th>Value</th><th>Year</th></tr></thead>
+    <tbody id="countryTable"><tr><td colspan="3">Waiting for data</td></tr></tbody>
+   </table>
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Infrastructure inventory — visible map area</h3>
+  <div class="tablewrap">
+   <table>
+    <thead><tr><th>Feature</th><th>Count</th><th>Length km</th></tr></thead>
+    <tbody id="infraTable"><tr><td colspan="3">Not loaded</td></tr></tbody>
+   </table>
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Household indicators</h3>
+  <div class="small" id="householdInfo">Upload a household JSON file to display household totals and average household size when population records can be matched.</div>
+ </div>
+
+ <div class="section">
+  <h3>Data methodology</h3>
+  <p class="small">
+   Country and year values are taken from the latest available global dataset records. Different indicators may have different latest years.
+   <br><br>
+   Electricity access is a population coverage indicator, not a measure of reliability, hours of supply, affordability, or grid connection quality.
+   <br><br>
+   Electricity generation and consumption are not interchangeable. National generation may include different accounting scopes, cross-border electricity trade and losses.
+   <br><br>
+   OpenStreetMap infrastructure completeness varies considerably by country. Absence of a mapped power feature does not prove absence of infrastructure.
+   <br><br>
+   Household data are optional user-provided JSON. No household counts are invented.
+  </p>
+ </div>
+</aside>
+</main>
+
+<script>
+/* ================================================================
+ GLOBAL APPLICATION
+================================================================ */
+const $=id=>document.getElementById(id);
+const ENERGY_URL='https://catalog.ourworldindata.org/energy/owid_energy/owid_energy.csv';
+const ACCESS_URL='https://ourworldindata.org/grapher/share-of-the-population-with-access-to-electricity.csv?csvType=full&useColumnShortNames=false';
+const COUNTRY_URL='https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson';
+
+let energyRows=[];
+let accessRows=[];
+let countryFeatures=[];
+let infrastructure=[];
+let householdRows=[];
+let charts={};
+let selectedCountry='World';
+let selectedYear=null;
+let infrastructureBusy=false;
+let lastInfraKey='';
+let mapTimer=null;
+
+function log(s){$('log').textContent=s;}
+function status(s){$('status').textContent=s;}
+function fmt(n,d=1){
+ return n===null||n===undefined||!Number.isFinite(Number(n))?'—':
+ Number(n).toLocaleString(undefined,{maximumFractionDigits:d});
+}
+function nval(v){
+ if(v===null||v===undefined||v==='')return null;
+ const n=Number(v);
+ return Number.isFinite(n)?n:null;
+}
+function normal(s){
+ return String(s||'').trim().toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
+}
+function safe(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function sum(a){return a.reduce((s,x)=>s+(Number(x)||0),0);}
+function latest(rows,key){
+ const found=rows.filter(r=>r[key]!==null&&r[key]!==undefined&&Number.isFinite(Number(r[key])));
+ return found.length?found[found.length-1]:null;
+}
+
+/* ================================================================
+ CSV PARSER
+================================================================ */
+function parseCSV(text){
+ const rows=[];let row=[],field='',quoted=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i],next=text[i+1];
+  if(quoted){
+   if(c==='"'&&next==='"'){field+='"';i++;}
+   else if(c==='"')quoted=false;
+   else field+=c;
+  }else{
+   if(c==='"')quoted=true;
+   else if(c===','){row.push(field);field='';}
+   else if(c==='\n'){
+    row.push(field);rows.push(row);row=[];field='';
+   }else if(c!=='\r')field+=c;
+  }
+ }
+ if(field.length||row.length){row.push(field);rows.push(row);}
+ if(!rows.length)return [];
+ const headers=rows.shift().map(x=>x.trim());
+ return rows.filter(r=>r.length>1).map(r=>{
+  const o={};
+  headers.forEach((h,i)=>o[h]=(r[i]??'').trim());
+  return o;
+ });
+}
+function getCol(row,patterns){
+ const keys=Object.keys(row);
+ for(const p of patterns){
+  if(row[p]!==undefined)return row[p];
+ }
+ for(const k of keys){
+  const nk=normal(k);
+  if(patterns.some(p=>normal(p)===nk))return row[k];
+ }
+ return null;
+}
+function detect(row,patterns){
+ const keys=Object.keys(row);
+ for(const k of keys){
+  const nk=normal(k);
+  if(patterns.some(p=>nk===normal(p)))return k;
+ }
+ for(const k of keys){
+  const nk=normal(k);
+  if(patterns.some(p=>nk.includes(normal(p))))return k;
+ }
+ return null;
+}
+function val(row,patterns){
+ const k=detect(row,patterns);
+ return k?nval(row[k]):null;
+}
+
+/* ================================================================
+ GLOBAL DATA LOAD
+================================================================ */
+async function fetchText(url){
+ const r=await fetch(url,{cache:'no-store'});
+ if(!r.ok)throw new Error('HTTP '+r.status+' loading '+url);
+ return r.text();
+}
+async function loadGlobalData(){
+ status('Loading global data...');
+ log('Downloading global energy dataset...');
+ try{
+  const [energyText,accessText]=await Promise.all([
+   fetchText(ENERGY_URL),fetchText(ACCESS_URL)
+  ]);
+  energyRows=parseCSV(energyText);
+  accessRows=parseCSV(accessText);
+  if(!energyRows.length)throw new Error('Global energy CSV is empty');
+  prepareGlobalData();
+  status('Global data loaded');
+  log(`Global energy records: ${energyRows.length.toLocaleString()}\nElectricity access records: ${accessRows.length.toLocaleString()}\nCountry boundaries: ${countryFeatures.length}\n\nSelect a country or year to explore.`);
+ }catch(e){
+  status('Data loading error');
+  log('Global data loading failed: '+e.message+
+  '\n\nCheck your internet connection, CORS support or try refreshing.');
+  console.error(e);
+ }
+}
+
+/* ================================================================
+ FLEXIBLE OWID FIELD DETECTION
+================================================================ */
+const COL={
+ entity:['country','entity'],
+ code:['iso_code','code'],
+ year:['year'],
+ population:['population'],
+ generation:['electricity_generation','electricity generation'],
+ consumption:['electricity_demand','electricity_consumption','electricity consumption','electricity demand'],
+ renewables:['renewables_share_electricity','renewable_share_electricity'],
+ fossil:['fossil_share_electricity'],
+ solar:['solar_electricity','solar generation'],
+ wind:['wind_electricity','wind generation'],
+ hydro:['hydro_electricity','hydro generation'],
+ nuclear:['nuclear_electricity','nuclear generation'],
+ coal:['coal_electricity','coal generation'],
+ gas:['gas_electricity','gas generation'],
+ oil:['oil_electricity','oil generation'],
+ biofuel:['biofuel_electricity','biofuel generation'],
+ otherRenewables:['other_renewable_electricity','other renewables electricity'],
+ percapita:['per_capita_electricity','electricity_consumption_per_capita']
+};
+function getIndicator(row,key){return val(row,COL[key]||[key]);}
+function getEntity(row){return getCol(row,COL.entity)||'';}
+function getCode(row){return getCol(row,COL.code)||'';}
+function getYear(row){return nval(getCol(row,COL.year));}
+function isAggregate(name,code){
+ return !code||String(code).startsWith('OWID_')||
+ /world|income|asia|africa|europe|america|oceania|union|countries|region/i.test(name);
+}
+function countryRows(country){
+ return energyRows.filter(r=>{
+  const name=getEntity(r);
+  const code=getCode(r);
+  if(country==='World')return name==='World'||code==='OWID_WRL';
+  return name===country;
+ }).sort((a,b)=>getYear(a)-getYear(b));
+}
+function accessCountryRows(country){
+ return accessRows.filter(r=>getEntity(r)===country)
+ .sort((a,b)=>getYear(a)-getYear(b));
+}
+function accessValue(row){
+ if(!row)return null;
+ const keys=Object.keys(row).filter(k=>!['Entity','Code','Year'].includes(k));
+ return keys.length?nval(row[keys[0]]):null;
+}
+function prepareGlobalData(){
+ const names=[...new Set(energyRows.map(getEntity).filter(Boolean))];
+ const countryList=names.filter(n=>{
+  const r=energyRows.find(x=>getEntity(x)===n);
+  return r&&!isAggregate(n,getCode(r));
+ }).sort();
+ const select=$('country');
+ select.innerHTML='<option value="World">World</option>'+
+ countryList.map(n=>`<option value="${safe(n)}">${safe(n)}</option>`).join('');
+ const years=[...new Set(energyRows.map(getYear).filter(Boolean))].sort((a,b)=>b-a);
+ $('year').innerHTML='<option value="latest">Latest available</option>'+
+ years.map(y=>`<option value="${y}">${y}</option>`).join('');
+ selectedCountry='World';
+ selectedYear=years[0]||null;
+ buildCountryRankings();
+ updateDashboard();
+}
+
+/* ================================================================
+ MAP INITIALISATION
+================================================================ */
+const map=L.map('map',{preferCanvas:true,worldCopyJump:true}).setView([20,0],2);
+const bases={
+ dark:L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+ {subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap © CARTO'}),
+ sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+ {maxZoom:18,attribution:'Tiles © Esri'}),
+ street:L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+ {maxZoom:19,attribution:'© OpenStreetMap contributors'}),
+ terrain:L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+ {maxZoom:17,attribution:'© OpenTopoMap contributors'})
+};
+let activeBase=bases.dark.addTo(map);
+$('basemap').onchange=e=>{
+ map.removeLayer(activeBase);activeBase=bases[e.target.value].addTo(map);
+ activeBase.bringToBack();setTimeout(()=>map.invalidateSize(),100);
+};
+const countryLayer=L.geoJSON(null,{
+ style:feature=>countryStyle(feature),
+ onEachFeature:(feature,layer)=>{
+  const p=feature.properties||{};
+  const name=p.ADMIN||p.name||p.name_en||'Country';
+  layer.on('click',()=>{
+   const opt=[...$('country').options].find(o=>normal(o.value)===normal(name));
+   if(opt){$('country').value=opt.value;selectedCountry=opt.value;updateDashboard();}
+   $('mapNote').textContent='Selected map feature: '+name;
+  });
+  layer.bindTooltip(name,{sticky:true});
+ }
+}).addTo(map);
+
+const infraLayers={
+ lines:L.layerGroup().addTo(map),
+ plants:L.layerGroup().addTo(map),
+ substations:L.layerGroup().addTo(map),
+ towers:L.layerGroup().addTo(map)
+};
+
+async function loadCountryBoundaries(){
+ try{
+  const json=await (await fetch(COUNTRY_URL)).json();
+  countryFeatures=json.features||[];
+  countryLayer.addData(json);
+  applyChoropleth();
+  log('Country boundaries loaded: '+countryFeatures.length);
+ }catch(e){console.warn('Country boundary error',e);}
+}
+function countryStyle(feature){
+ return {color:'#627999',weight:.55,opacity:.8,fillColor:'#253752',fillOpacity:.10};
+}
+
+/* ================================================================
+ CHOROPLETH
+================================================================ */
+function metricForCountry(name){
+ const rows=countryRows(name);
+ const row=rows.filter(r=>getYear(r)<=selectedYear).slice(-1)[0]||rows[rows.length-1];
+ const arows=accessCountryRows(name);
+ const access=arows.filter(r=>getYear(r)<=selectedYear).slice(-1)[0]||arows[arows.length-1];
+ if(!row)return null;
+ return {
+  population:getIndicator(row,'population'),
+  generation:getIndicator(row,'generation'),
+  consumption:getIndicator(row,'consumption'),
+  renewable:getIndicator(row,'renewables'),
+  access:accessValue(access),
+  year:getYear(row)
+ };
+}
+function metricValue(name){
+ const d=metricForCountry(name);
+ if(!d)return null;
+ const m=$('choropleth').value;
+ return d[m]??null;
+}
+function colorRamp(v,min,max){
+ if(v===null||!Number.isFinite(v))return '#27364b';
+ const t=Math.max(0,Math.min(1,(v-min)/(max-min||1)));
+ const stops=['#263b5b','#236b80','#28a987','#c3c55b','#ffad4b','#ed527b'];
+ const i=Math.min(stops.length-2,Math.floor(t*(stops.length-1)));
+ return stops[i];
+}
+function applyChoropleth(){
+ if(!countryFeatures.length)return;
+ const m=$('choropleth').value;
+ const vals=countryFeatures.map(f=>{
+  const name=f.properties.ADMIN||f.properties.name||'';
+  return metricValue(name);
+ }).filter(v=>v!==null&&Number.isFinite(v)).sort((a,b)=>a-b);
+ const min=vals[0]??0,max=vals[vals.length-1]??1;
+ countryLayer.setStyle(f=>{
+  const p=f.properties||{},name=p.ADMIN||p.name||'';
+  const v=metricValue(name);
+  return {
+   color:$('countryBorders').checked?'#7189a9':'transparent',
+   weight:$('countryBorders').checked?.55:0,
+   fillColor:m==='none'?'#263c5c':colorRamp(v,min,max),
+   fillOpacity:m==='none'?.06:(v===null?.08:.78)
+  };
+ });
+}
+$('choropleth').onchange=applyChoropleth;
+$('countryBorders').onchange=applyChoropleth;
+
+/* ================================================================
+ COUNTRY DATA AND DASHBOARD
+================================================================ */
+function selectedRecord(){
+ let rows=countryRows(selectedCountry);
+ if(!rows.length)return null;
+ if($('year').value==='latest')return rows[rows.length-1];
+ const y=Number($('year').value);
+ return rows.filter(r=>getYear(r)<=y).slice(-1)[0]||null;
+}
+function accessRecord(){
+ let rows=accessCountryRows(selectedCountry);
+ if(!rows.length)return null;
+ if($('year').value==='latest')return rows[rows.length-1];
+ const y=Number($('year').value);
+ return rows.filter(r=>getYear(r)<=y).slice(-1)[0]||null;
+}
+function seriesFor(key){
+ return countryRows(selectedCountry).map(r=>({year:getYear(r),value:getIndicator(r,key)}))
+ .filter(x=>x.year!==null&&x.value!==null);
+}
+function accessSeries(){
+ return accessCountryRows(selectedCountry).map(r=>({year:getYear(r),value:accessValue(r)}))
+ .filter(x=>x.year!==null&&x.value!==null);
+}
+function getValue(row,keys){return getIndicator(row,keys);}
+function makeChart(id,type,labels,datasets,horizontal=false){
+ if(charts[id])charts[id].destroy();
+ const options={
+  responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:datasets.length>1,position:'bottom',
+   labels:{color:'#c5d5e9',font:{size:9},boxWidth:9,padding:9}}},
+  scales:{
+   x:{ticks:{color:'#aebfd8',font:{size:9}},grid:{color:'#283c57'}},
+   y:{beginAtZero:true,ticks:{color:'#aebfd8',font:{size:9}},grid:{color:'#283c57'}}
+  }
+ };
+ if(horizontal){options.indexAxis='y';}
+ charts[id]=new Chart($(id),{type,data:{labels,datasets},options});
+}
+function lineDataset(label,arr,color){
+ return {label,data:arr.map(x=>x.value),borderColor:color,backgroundColor:color,
+  tension:.25,pointRadius:1.5,fill:false};
+}
+function updateDashboard(){
+ selectedCountry=$('country').value;
+ const row=selectedRecord(),aRow=accessRecord();
+ if(!row){
+  $('countryInfo').textContent='No energy record for this country in the selected dataset.';
+  return;
+ }
+ const year=getYear(row);
+ const population=getIndicator(row,'population');
+ const generation=getIndicator(row,'generation');
+ const consumption=getIndicator(row,'consumption');
+ const access=accessValue(aRow);
+ const renewable=getIndicator(row,'renewables');
+ const fossil=getIndicator(row,'fossil');
+ const percapita=getIndicator(row,'percapita') ??
+  (consumption!==null&&population>0?consumption*1e9/population:null);
+
+ $('popKPI').textContent=population?fmt(population/1e6,2)+' M':'—';
+ $('accessKPI').textContent=access!==null?fmt(access,1)+'%':'—';
+ $('generationKPI').textContent=generation!==null?fmt(generation,1)+' TWh':'—';
+ $('consumptionKPI').textContent=consumption!==null?fmt(consumption,1)+' TWh':'—';
+ $('percapitaKPI').textContent=percapita!==null?fmt(percapita,0)+' kWh':'—';
+ $('renewableKPI').textContent=renewable!==null?fmt(renewable,1)+'%':'—';
+ $('fossilKPI').textContent=fossil!==null?fmt(fossil,1)+'%':'—';
+
+ $('countryInfo').innerHTML=`<b>${safe(selectedCountry)}</b><br>
+ Energy dataset year: ${year??'—'}<br>
+ Population: ${fmt(population,0)}<br>
+ Generation: ${fmt(generation,2)} TWh<br>
+ Consumption: ${fmt(consumption,2)} TWh<br>
+ Access data year: ${getYear(aRow)??'—'}`;
+
+ const indicators=[
+  ['Population',population?'persons':'—',year],
+  ['Electricity generation',generation!==null?fmt(generation,2)+' TWh':'—',year],
+  ['Electricity consumption',consumption!==null?fmt(consumption,2)+' TWh':'—',year],
+  ['Electricity access',access!==null?fmt(access,1)+'%':'—',getYear(aRow)],
+  ['Consumption per capita',percapita!==null?fmt(percapita,0)+' kWh':'—',year],
+  ['Renewable share',renewable!==null?fmt(renewable,1)+'%':'—',year],
+  ['Fossil share',fossil!==null?fmt(fossil,1)+'%':'—',year]
+ ];
+ $('countryTable').innerHTML=indicators.map(x=>
+ `<tr><td>${x[0]}</td><td>${x[1]==='persons'?fmt(population,0):x[1]}</td><td>${x[2]??'—'}</td></tr>`
+ ).join('');
+
+ const mixKeys=['solar','wind','hydro','nuclear','coal','gas','oil','biofuel','otherRenewables'];
+ const mixLabels=['Solar','Wind','Hydro','Nuclear','Coal','Gas','Oil','Bioenergy','Other renewable'];
+ const mixColors=['#ffb34b','#38dca0','#23c9f3','#a28aff','#ff647d','#9b8a78','#d18d56','#80c85d','#b4c5d7'];
+ const mix=mixKeys.map(k=>getIndicator(row,k));
+ makeChart('mixChart','doughnut',mixLabels,[{
+  label:'Generation',data:mix.map(x=>x===null?0:x),backgroundColor:mixColors,borderColor:'#10192b',borderWidth:2
+ }]);
+
+ makeChart('sourceChart','bar',mixLabels,[{
+  label:'Electricity generation (TWh)',data:mix.map(x=>x===null?0:x),
+  backgroundColor:mixColors,borderRadius:3
+ }],true);
+
+ const gen=seriesFor('generation'),cons=seriesFor('consumption');
+ const commonYears=[...new Set([...gen,...cons].map(x=>x.year))].sort((a,b)=>a-b);
+ const lookup=(arr,y)=>arr.find(x=>x.year===y)?.value??null;
+ makeChart('trendChart','line',commonYears,[
+  lineDataset('Generation (TWh)',commonYears.map(y=>({year:y,value:lookup(gen,y)})).filter(x=>x.value!==null),'#a28aff'),
+  lineDataset('Consumption (TWh)',commonYears.map(y=>({year:y,value:lookup(cons,y)})).filter(x=>x.value!==null),'#23c9f3')
+ ]);
+
+ const popSeries=seriesFor('population');
+ makeChart('populationChart','line',popSeries.map(x=>x.year),[
+  lineDataset('Population',popSeries,'#f05acb')
+ ]);
+
+ const acc=accessSeries();
+ makeChart('accessChart','line',acc.map(x=>x.year),[
+  lineDataset('Access to electricity (%)',acc,'#38dca0')
+ ]);
+
+ const renew=seriesFor('renewables'),fos=seriesFor('fossil');
+ const trYears=[...new Set([...renew,...fos].map(x=>x.year))].sort((a,b)=>a-b);
+ makeChart('transitionChart','line',trYears,[
+  lineDataset('Renewable share (%)',trYears.map(y=>({year:y,value:lookup(renew,y)})).filter(x=>x.value!==null),'#38dca0'),
+  lineDataset('Fossil share (%)',trYears.map(y=>({year:y,value:lookup(fos,y)})).filter(x=>x.value!==null),'#ff647d')
+ ]);
+
+ updateComparison();
+ updateHouseholdIndicators();
+ applyChoropleth();
+ status(selectedCountry+' | '+(year??''));
+}
+$('country').onchange=()=>{selectedCountry=$('country').value;updateDashboard();};
+$('year').onchange=()=>{selectedYear=$('year').value==='latest'?null:Number($('year').value);updateDashboard();};
+$('worldBtn').onclick=()=>{map.setView([20,0],2);$('country').value='World';updateDashboard();};
+$('countryBtn').onclick=()=>{
+ const name=$('country').value;
+ const f=countryFeatures.find(f=>normal(f.properties.ADMIN||f.properties.name)===normal(name));
+ if(f){const l=L.geoJSON(f);map.fitBounds(l.getBounds(),{padding:[25,25]});}
+ else map.setView([20,0],3);
+};
+
+/* ================================================================
+ RANKINGS AND COMPARISON
+================================================================ */
+function buildCountryRankings(){
+ const names=[...new Set(energyRows.map(getEntity).filter(Boolean))];
+ const data=names.filter(n=>{
+  const r=energyRows.find(x=>getEntity(x)===n);
+  return r&&!isAggregate(n,getCode(r));
+ }).map(name=>{
+  const rows=countryRows(name),r=rows[rows.length-1];
+  return {name,year:getYear(r),generation:getIndicator(r,'generation')};
+ }).filter(x=>x.generation!==null).sort((a,b)=>b.generation-a.generation).slice(0,15);
+ makeChart('rankingChart','bar',data.map(x=>x.name),[{
+  label:'Generation (TWh)',data:data.map(x=>x.generation),backgroundColor:'#a28aff',borderRadius:3
+ }],true);
+}
+function updateComparison(){
+ const metric=$('compareMetric').value;
+ const names=[...new Set(energyRows.map(getEntity).filter(Boolean))];
+ const rows=names.filter(n=>{
+  const r=energyRows.find(x=>getEntity(x)===n);
+  return r&&!isAggregate(n,getCode(r));
+ }).map(name=>{
+  const r=countryRows(name).filter(x=>getYear(x)<=Number($('year').value)||$('year').value==='latest').slice(-1)[0];
+  if(!r)return null;
+  let v=null;
+  if(metric==='access'){
+   const a=accessCountryRows(name).slice(-1)[0];v=accessValue(a);
+  }else if(metric==='population')v=getIndicator(r,'population');
+  else if(metric==='generation')v=getIndicator(r,'generation');
+  else if(metric==='consumption')v=getIndicator(r,'percapita') ??
+   (getIndicator(r,'consumption')&&getIndicator(r,'population')?
+    getIndicator(r,'consumption')*1e9/getIndicator(r,'population'):null);
+  else if(metric==='renewable')v=getIndicator(r,'renewables');
+  return {name,v};
+ }).filter(x=>x&&x.v!==null).sort((a,b)=>b.v-a.v).slice(0,12);
+ makeChart('compareChart','bar',rows.map(x=>x.name),[{
+  label:metric,data:rows.map(x=>x.v),backgroundColor:'#23c9f3',borderRadius:3
+ }],true);
+}
+$('compareMetric').onchange=updateComparison;
+
+/* ================================================================
+ HOUSEHOLD JSON
+================================================================ */
+function extractRecords(j){
+ if(Array.isArray(j))return j;
+ if(j&&Array.isArray(j.data))return j.data;
+ if(j&&Array.isArray(j.records))return j.records;
+ if(j&&Array.isArray(j.features))return j.features.map(f=>f.properties||f);
+ return [];
+}
+function findVal(o,keys){
+ for(const k of keys)if(o[k]!==undefined&&o[k]!==null)return o[k];
+ const entry=Object.entries(o).find(([k])=>keys.some(x=>normal(x)===normal(k)));
+ return entry?entry[1]:null;
+}
+async function loadHouseholds(){
+ try{
+  let json;
+  const file=$('hhFile').files[0];
+  if(file)json=JSON.parse(await file.text());
+  else{
+   const url=$('hhURL').value.trim();
+   if(!url)throw new Error('Select a JSON file or enter a public URL');
+   const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);
+   json=await r.json();
+  }
+  householdRows=extractRecords(json);
+  if(!householdRows.length)throw new Error('No records detected');
+  $('hhStatus').textContent='Loaded '+householdRows.length.toLocaleString()+' household records';
+  updateHouseholdIndicators();
+ }catch(e){
+  $('hhStatus').textContent='Error: '+e.message;
+ }
+}
+$('loadHH').onclick=loadHouseholds;
+function updateHouseholdIndicators(){
+ const count=householdRows.reduce((s,r)=>{
+  const n=nval(findVal(r,['households','household','hh','hhs','sum_hhs','total_households']));
+  return s+(n||0);
+ },0);
+ $('hhKPI').textContent=householdRows.length?fmt(count,0):'—';
+ const pop=getIndicator(selectedRecord()||{},'population');
+ const avg=count>0&&pop>0?pop/count:null;
+ $('householdInfo').innerHTML=householdRows.length?
+  `Loaded JSON records: ${fmt(householdRows.length,0)}<br>
+   Total households: ${fmt(count,0)}<br>
+   Selected population: ${fmt(pop,0)}<br>
+   Average population per household: ${avg!==null?fmt(avg,2):'Not calculable'}<br>
+   <span class="badge">Uploaded data — not automatically matched to national statistical boundaries</span>`:
+  'No household data loaded. Upload a household JSON file to calculate totals.';
+}
+
+/* ================================================================
+ OPENSTREETMAP INFRASTRUCTURE — CURRENT VIEWPORT ONLY
+================================================================ */
+const OVERPASS=[
+ 'https://overpass.kumi.systems/api/interpreter',
+ 'https://overpass.private.coffee/api/interpreter',
+ 'https://overpass-api.de/api/interpreter'
+];
+function bboxQuery(){
+ const b=map.getBounds();
+ const south=Math.max(-85,b.getSouth()),west=Math.max(-180,b.getWest());
+ const north=Math.min(85,b.getNorth()),east=Math.min(180,b.getEast());
+ return `${south},${west},${north},${east}`;
+}
+function bboxAreaTooLarge(){
+ const b=map.getBounds();
+ return Math.abs(b.getNorth()-b.getSouth())*Math.abs(b.getEast()-b.getWest())>1000;
+}
+async function overpass(query){
+ let last;
+ for(const url of OVERPASS){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),22000);
+  try{
+   const r=await fetch(url,{
+    method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'data='+encodeURIComponent(query),signal:controller.signal
+   });
+   const txt=await r.text();
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const j=JSON.parse(txt);
+   clearTimeout(timer);return j.elements||[];
+  }catch(e){
+   clearTimeout(timer);last=e;
+   log('Overpass endpoint unavailable: '+e.message+'\nTrying next server...');
+  }
+ }
+ throw last||new Error('All Overpass endpoints failed');
+}
+function infraQuery(){
+ const b=bboxQuery();
+ return `[out:json][timeout:20];
+ (
+  way["power"~"^(line|minor_line|cable)$"](${b});
+  node["power"~"^(plant|generator|substation|transformer|tower|pole)$"](${b});
+  way["power"~"^(plant|substation|transformer)$"](${b});
+ );
+ out geom;`;
+}
+function featureFromOSM(e){
+ const t=e.tags||{};
+ let geometry=null;
+ if(e.type==='node'&&e.lat!==undefined)geometry={type:'Point',coordinates:[e.lon,e.lat]};
+ else if(e.geometry&&e.geometry.length>1){
+  const coords=e.geometry.map(p=>[p.lon,p.lat]);
+  geometry={type:'LineString',coordinates:coords};
+ }
+ if(!geometry)return null;
+ const p=t.power||'other';
+ let type='other';
+ if(p==='plant'||p==='generator')type='plant';
+ else if(p==='substation'||p==='transformer')type='substation';
+ else if(p==='line'||p==='minor_line'||p==='cable')type='line';
+ else if(p==='tower'||p==='pole')type='tower';
+ return {type:'Feature',id:e.type+'/'+e.id,geometry,properties:{
+  ...t,feature_type:type,osm_type:e.type,osm_id:e.id,
+  display_name:t.name||t.operator||t.ref||p+' (unnamed)',
+  voltage_v:voltage(t.voltage||t['line:voltage'])
+ }};
+}
+function voltage(raw){
+ if(!raw)return null;
+ const s=String(raw).split(';')[0].toLowerCase();
+ const n=parseFloat(s.replace(/[^\d.]/g,''));
+ if(!Number.isFinite(n))return null;
+ return s.includes('kv')?n*1000:n;
+}
+function vColor(v){
+ if(v===null)return '#7e91aa';
+ if(v>=200000)return '#f05acb';
+ if(v>=50000)return '#a28aff';
+ return '#23c9f3';
+}
+function featurePopup(f){
+ const p=f.properties;
+ return `<div style="color:#17253a"><b>${safe(p.display_name)}</b><hr>
+ Type: ${safe(p.feature_type)}<br>
+ Power: ${safe(p.power)}<br>
+ Voltage: ${safe(p.voltage||'Not tagged')}<br>
+ Operator: ${safe(p.operator||'Not tagged')}<br>
+ Fuel: ${safe(p.fuel||p['plant:source']||'Not tagged')}<br>
+ OSM ID: ${safe(p.osm_type+'/'+p.osm_id)}<br>
+ <a target="_blank" href="https://www.openstreetmap.org/${p.osm_type}/${p.osm_id}">Open OSM feature</a></div>`;
+}
+function renderInfrastructure(){
+ Object.values(infraLayers).forEach(l=>l.clearLayers());
+ if(!$('showInfrastructure').checked)return;
+ infrastructure.forEach(f=>{
+  const p=f.properties,t=p.feature_type;
+  if(t==='plant'&&!$('plants').checked)return;
+  if(t==='substation'&&!$('substations').checked)return;
+  if(t==='line'&&!$('lines').checked)return;
+  if(t==='tower'&&!$('towers').checked)return;
+  let layer;
+  if(t==='line'){
+   layer=L.geoJSON(f,{style:{color:vColor(p.voltage_v),weight:p.voltage_v>=200000?3.8:2,opacity:.9}});
+   infraLayers.lines.addLayer(layer);
+  }else if(t==='plant'){
+   layer=L.geoJSON(f,{pointToLayer:(ft,ll)=>L.circleMarker(ll,{
+    radius:6,color:'#fff',weight:1,fillColor:'#ffb34b',fillOpacity:.95
+   })});
+   infraLayers.plants.addLayer(layer);
+  }else if(t==='substation'){
+   layer=L.geoJSON(f,{pointToLayer:(ft,ll)=>L.circleMarker(ll,{
+    radius:4.5,color:'#fff',weight:1,fillColor:'#23c9f3',fillOpacity:.95
+   })});
+   infraLayers.substations.addLayer(layer);
+  }else if(t==='tower'){
+   layer=L.geoJSON(f,{pointToLayer:(ft,ll)=>L.circleMarker(ll,{
+    radius:2.5,color:'#fff',weight:.7,fillColor:'#9aacc7',fillOpacity:.9
+   })});
+   infraLayers.towers.addLayer(layer);
+  }
+  if(layer){
+   layer.eachLayer(x=>{
+    x.bindPopup(featurePopup(f));
+    if($('showLabels').checked)x.bindTooltip(p.display_name,{sticky:true});
+   });
+  }
+ });
+}
+async function loadVisibleInfrastructure(){
+ if(infrastructureBusy)return;
+ if(!$('autoInfrastructure').checked)return;
+ if(map.getZoom()<Number($('minZoom').value)){
+  $('mapNote').textContent='Zoom in to at least level '+$('minZoom').value+' to load local power infrastructure.';
+  return;
+ }
+ if(bboxAreaTooLarge()){
+  $('mapNote').textContent='Zoom in further. The current map extent is too large for a reliable infrastructure query.';
+  return;
+ }
+ const key=bboxQuery();
+ if(key===lastInfraKey)return;
+ infrastructureBusy=true;
+ $('mapNote').textContent='Loading power infrastructure for the visible map area...';
+ try{
+  const els=await overpass(infraQuery());
+  const seen=new Set();
+  infrastructure=els.map(featureFromOSM).filter(f=>{
+   if(!f||seen.has(f.id))return false;
+   seen.add(f.id);return true;
+  });
+  lastInfraKey=key;
+  renderInfrastructure();
+  updateInfraStats();
+  $('mapCount').textContent=infrastructure.length.toLocaleString()+' features';
+  $('mapNote').textContent='Visible map infrastructure: '+infrastructure.length.toLocaleString()+' OpenStreetMap features. Not an official utility inventory.';
+  log('Visible map infrastructure loaded: '+infrastructure.length.toLocaleString()+' features.');
+ }catch(e){
+  $('mapNote').textContent='Infrastructure unavailable: '+e.message;
+  log('Infrastructure query failed: '+e.message+'\nTry zooming into a smaller area.');
+ }finally{infrastructureBusy=false;}
+}
+function updateInfraStats(){
+ const groups=['plant','substation','line','tower'];
+ let km=0;
+ const rows=groups.map(type=>{
+  const a=infrastructure.filter(f=>f.properties.feature_type===type);
+  let len=0;
+  if(type==='line')a.forEach(f=>{try{len+=turf.length(f,{units:'kilometers'});}catch(e){}});
+  if(type==='line')km=len;
+  return [type,a.length,len];
+ });
+ $('infraTable').innerHTML=rows.map(r=>
+ `<tr><td>${r[0]}</td><td>${fmt(r[1],0)}</td><td>${r[0]==='line'?fmt(r[2],1):'—'}</td></tr>`
+ ).join('');
+}
+map.on('moveend',()=>{
+ clearTimeout(mapTimer);
+ mapTimer=setTimeout(loadVisibleInfrastructure,1200);
+});
+$('loadInfrastructure').onclick=()=>{lastInfraKey='';loadVisibleInfrastructure();};
+['showInfrastructure','plants','substations','lines','towers','showLabels']
+ .forEach(id=>$(id).onchange=renderInfrastructure);
+$('autoInfrastructure').onchange=()=>{
+ if($('autoInfrastructure').checked){lastInfraKey='';loadVisibleInfrastructure();}
+};
+$('minZoom').onchange=()=>{lastInfraKey='';loadVisibleInfrastructure();};
+
+/* ================================================================
+ EXPORTS
+================================================================ */
+function download(text,name,type){
+ const blob=new Blob([text],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('exportEnergy').onclick=()=>{
+ if(!energyRows.length)return alert('No global data loaded');
+ const headers=Object.keys(energyRows[0]);
+ const csv=[headers.join(','),...energyRows.map(r=>headers.map(h=>
+  '"'+String(r[h]??'').replace(/"/g,'""')+'"').join(','))].join('\n');
+ download(csv,'Global_Electricity_Energy_Data.csv','text/csv');
+};
+$('exportInfra').onclick=()=>{
+ if(!infrastructure.length)return alert('No infrastructure data loaded');
+ download(JSON.stringify({type:'FeatureCollection',features:infrastructure},null,2),
+ 'Global_Visible_Power_Infrastructure.geojson','application/geo+json');
+};
+$('exportCountry').onclick=()=>{
+ if(!energyRows.length)return alert('No data loaded');
+ const r=countryRows(selectedCountry);
+ const headers=Object.keys(r[0]||{});
+ const csv=[headers.join(','),...r.map(x=>headers.map(h=>'"'+String(x[h]??'').replace(/"/g,'""')+'"').join(','))].join('\n');
+ download(csv,'Country_Energy_Series.csv','text/csv');
+};
+$('exportHH').onclick=()=>{
+ if(!householdRows.length)return alert('No household JSON loaded');
+ download(JSON.stringify(householdRows,null,2),'Household_Data.json','application/json');
+};
+
+/* ================================================================
+ STARTUP
+================================================================ */
+$('refresh').onclick=async()=>{
+ lastInfraKey='';
+ await loadGlobalData();
+ applyChoropleth();
+ if($('autoInfrastructure').checked)loadVisibleInfrastructure();
+};
+window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),100));
+
+async function start(){
+ setTimeout(()=>map.invalidateSize(),250);
+ await loadCountryBoundaries();
+ await loadGlobalData();
+ setTimeout(()=>map.invalidateSize(),200);
+}
+start();
+</script>
+</body>
+</html>
