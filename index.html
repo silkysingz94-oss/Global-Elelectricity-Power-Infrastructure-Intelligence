@@ -536,7 +536,7 @@ function prepareGlobalData(){
 ================================================================ */
 const map=L.map('map',{preferCanvas:true,worldCopyJump:true}).setView([20,0],2);
 const bases={
- dark:L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+ dark:L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_5hhb_1_8dda287f1ba21da300e7b42c',
  {subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap © CARTO'}),
  sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
  {maxZoom:18,attribution:'Tiles © Esri'}),
